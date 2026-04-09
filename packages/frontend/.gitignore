@@ -1,0 +1,10 @@
+# ZK proving keys — large binary files, generate locally via pnpm compile:contracts
+public/zkir/
+
+# Next.js
+.next/
+out/
+
+# Env
+.env.local
+.env.*.local

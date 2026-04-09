@@ -1,0 +1,26 @@
+{
+  "name": "Kosh — ZK Savings Circles",
+  "short_name": "Kosh",
+  "description": "The first zero-knowledge ROSCA on Midnight Network.",
+  "start_url": "/app/circles",
+  "display": "standalone",
+  "background_color": "#06070B",
+  "theme_color": "#8B5CF6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["finance", "productivity"],
+  "screenshots": []
+}

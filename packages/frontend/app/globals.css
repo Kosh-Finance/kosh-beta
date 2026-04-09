@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Fonts ──────────────────────────────────────────────── */
+/* Satoshi: https://fontshare.com/fonts/satoshi */
+/* JetBrains Mono: Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ─── Base ───────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --font-satoshi: 'Satoshi', system-ui, sans-serif;
+    --font-jetbrains: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    @apply bg-background text-text-primary antialiased;
+    font-family: var(--font-satoshi);
+  }
+
+  body {
+    @apply bg-background min-h-screen;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-1.5;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-background;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border-2 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-text-muted;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-violet/20 text-text-primary;
+  }
+
+  /* Focus visible */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-violet;
+  }
+}
+
+/* ─── Components ─────────────────────────────────────────── */
+@layer components {
+  .card {
+    @apply bg-surface border border-border rounded-xl p-5 shadow-card;
+  }
+
+  .card-hover {
+    @apply card transition-all duration-200 hover:border-border-2 hover:shadow-glow cursor-pointer;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5
+           text-sm font-semibold transition-all duration-150
+           focus-visible:outline-2 focus-visible:outline-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-violet text-white hover:bg-violet-hover focus-visible:outline-violet
+           shadow-glow hover:shadow-none;
+  }
+
+  .btn-secondary {
+    @apply btn bg-surface-2 text-text-primary border border-border
+           hover:border-border-2 hover:bg-surface focus-visible:outline-violet;
+  }
+
+  .btn-ghost {
+    @apply btn text-text-secondary hover:text-text-primary hover:bg-surface-2
+           focus-visible:outline-violet;
+  }
+
+  .btn-danger {
+    @apply btn bg-error/10 text-error border border-error/20
+           hover:bg-error/20 focus-visible:outline-error;
+  }
+
+  .btn-cyan {
+    @apply btn bg-cyan text-background font-bold hover:bg-cyan-hover
+           focus-visible:outline-cyan shadow-glow-cyan hover:shadow-none;
+  }
+
+  .input {
+    @apply w-full rounded-lg bg-surface-2 border border-border px-3.5 py-2.5
+           text-sm text-text-primary placeholder:text-text-muted
+           focus:outline-none focus:border-violet focus:ring-1 focus:ring-violet/20
+           transition-colors duration-150;
+  }
+
+  .label {
+    @apply text-sm font-medium text-text-secondary mb-1.5 block;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-open {
+    @apply badge bg-status-open-bg text-status-open;
+  }
+
+  .badge-active {
+    @apply badge bg-status-active-bg text-status-active;
+  }
+
+  .badge-defaulted {
+    @apply badge bg-status-defaulted-bg text-status-defaulted;
+  }
+
+  .badge-complete {
+    @apply badge bg-status-complete-bg text-status-complete;
+  }
+
+  .shielded-tag {
+    @apply inline-flex items-center gap-1 text-xs text-text-muted
+           border border-border rounded-full px-2 py-0.5;
+  }
+
+  .section-heading {
+    @apply text-xl font-bold text-text-primary;
+  }
+
+  .page-heading {
+    @apply text-2xl font-bold text-text-primary;
+  }
+
+  .mono {
+    font-family: var(--font-jetbrains);
+  }
+}
+
+/* ─── Utilities ──────────────────────────────────────────── */
+@layer utilities {
+  .text-gradient-violet {
+    @apply bg-gradient-to-r from-violet to-cyan bg-clip-text text-transparent;
+  }
+
+  .glow-violet {
+    @apply shadow-glow;
+  }
+
+  .animate-in {
+    @apply animate-fade-in;
+  }
+}
