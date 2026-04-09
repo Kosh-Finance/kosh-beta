@@ -1,0 +1,180 @@
+// ═══════════════════════════════════════════════════════════
+// KOSH CIRCLE — 8-MEMBER VARIANT
+// Identical logic to kosh_circle_4.compact except:
+//   - maxMembers = 8
+//   - MerkleTree depth = 3 (2^3 = 8 slots)
+//   - reportDefault unrolls 8 slot checks
+//
+// Compile: compactc --target halo2 src/kosh_circle_8.compact -o managed/kosh-8/
+// ═══════════════════════════════════════════════════════════
+
+pragma language_version >= 0.22;
+
+import CompactStandardLibrary;
+
+export enum Status {
+  UNINITIALIZED,
+  OPEN,
+  ACTIVE,
+  COMPLETE,
+  DEFAULTED
+}
+
+export ledger circleStatus: Status;
+export ledger maxMembers: Uint<8>;
+export ledger contributionAmount: Uint<64>;
+export ledger totalRounds: Uint<8>;
+export ledger roundDurationBlocks: Uint<64>;
+
+export ledger memberCount: Counter;
+export ledger currentRound: Uint<8>;
+export ledger roundDeadline: Uint<64>;
+export ledger poolBalance: Uint<64>;
+
+// depth 3 → 2^3 = 8 slots
+export ledger members: MerkleTree<3, Bytes<32>>;
+
+export ledger roundContributions: Set<Bytes<32>>;
+export ledger claimedRounds: Set<Uint<8>>;
+export ledger revealedDefaulters: Set<Bytes<32>>;
+export ledger completionReceipts: Set<Bytes<32>>;
+
+witness memberSecret(): Bytes<32>;
+witness memberNonce(): Bytes<32>;
+witness memberMerklePath(): MerkleTreePath<3, Bytes<32>>;
+
+export circuit createCircle(
+  _contributionAmount: Uint<64>,
+  _totalRounds: Uint<8>,
+  _roundDurationBlocks: Uint<64>
+): [] {
+  assert circleStatus == Status.UNINITIALIZED;
+  assert _totalRounds == 8;
+  assert _contributionAmount > 0;
+  assert _roundDurationBlocks > 0;
+
+  maxMembers = 8;
+  contributionAmount = _contributionAmount;
+  totalRounds = _totalRounds;
+  roundDurationBlocks = _roundDurationBlocks;
+  currentRound = 0;
+  poolBalance = 0;
+  circleStatus = Status.OPEN;
+}
+
+export circuit joinCircle(): [] {
+  assert circleStatus == Status.OPEN;
+  assert memberCount.value < 8;
+
+  const secret = memberSecret();
+  const nonce = memberNonce();
+  const commitment = persistentHash(secret, nonce);
+
+  members.insert(commitment);
+  memberCount.increment(1);
+
+  if (memberCount.value == 8) {
+    circleStatus = Status.ACTIVE;
+    currentRound = 1;
+    roundDeadline = currentContractTime() + roundDurationBlocks;
+  }
+}
+
+export circuit contribute(): [] {
+  assert circleStatus == Status.ACTIVE;
+  assert currentContractTime() <= roundDeadline;
+
+  const secret = memberSecret();
+  const nonce = memberNonce();
+  const path = memberMerklePath();
+
+  const commitment = persistentHash(secret, nonce);
+  assert path.verifyMembership(commitment, members.root);
+
+  const roundId = persistentHash(secret, pad(currentRound, 32));
+  assert !roundContributions.member(roundId);
+
+  roundContributions.insert(roundId);
+  receive(contributionAmount);
+  poolBalance = poolBalance + contributionAmount;
+}
+
+export circuit claimPayout(roundNumber: Uint<8>): [] {
+  assert circleStatus == Status.ACTIVE;
+  assert roundNumber < currentRound;
+  assert !claimedRounds.member(roundNumber);
+  assert roundContributions.size == 8;
+
+  const secret = memberSecret();
+  const nonce = memberNonce();
+  const path = memberMerklePath();
+
+  const commitment = persistentHash(secret, nonce);
+  assert path.verifyMembership(commitment, members.root);
+  assert path.index == roundNumber;
+
+  claimedRounds.insert(roundNumber);
+
+  const payoutAmount = contributionAmount * 8;
+  send(payoutAmount);
+  poolBalance = poolBalance - payoutAmount;
+
+  advanceRound();
+}
+
+export circuit reportDefault(): [] {
+  assert circleStatus == Status.ACTIVE;
+  assert currentContractTime() > roundDeadline;
+  assert roundContributions.size < 8;
+
+  circleStatus = Status.DEFAULTED;
+
+  // Unrolled for 8 members (compile-time bounded)
+  revealSlotIfDefaulted(0);
+  revealSlotIfDefaulted(1);
+  revealSlotIfDefaulted(2);
+  revealSlotIfDefaulted(3);
+  revealSlotIfDefaulted(4);
+  revealSlotIfDefaulted(5);
+  revealSlotIfDefaulted(6);
+  revealSlotIfDefaulted(7);
+}
+
+export circuit generateCompletionReceipt(): [] {
+  assert circleStatus == Status.COMPLETE;
+
+  const secret = memberSecret();
+  const nonce = memberNonce();
+  const path = memberMerklePath();
+
+  const commitment = persistentHash(secret, nonce);
+  assert path.verifyMembership(commitment, members.root);
+
+  const receipt = persistentHash(
+    persistentHash(secret, pad(totalRounds, 32)),
+    bytes("KOSH_COMPLETE")
+  );
+
+  completionReceipts.insert(receipt);
+}
+
+circuit advanceRound(): [] {
+  if (currentRound >= totalRounds) {
+    circleStatus = Status.COMPLETE;
+  } else {
+    currentRound = currentRound + 1;
+    roundDeadline = currentContractTime() + roundDurationBlocks;
+    roundContributions = Set<Bytes<32>>::empty();
+  }
+}
+
+circuit revealSlotIfDefaulted(slotIndex: Uint<8>): [] {
+  const commitment = members.leafAt(slotIndex);
+  if (!roundContributions.member(slotRoundId(slotIndex))) {
+    revealedDefaulters.insert(disclose(commitment));
+  }
+}
+
+circuit slotRoundId(slotIndex: Uint<8>): Bytes<32> {
+  return persistentHash(bytes("SLOT"), pad(slotIndex, 32));
+}
